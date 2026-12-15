@@ -466,31 +466,12 @@
           <span id="gdrive-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">未接続</span>
         </div>
 
-        <div class="space-y-1.5">
-          <label for="gdrive-client-id" class="block text-[11px] font-bold text-sky-900">Google OAuth クライアントID</label>
-          <div class="flex gap-1.5">
-            <input type="text" id="gdrive-client-id" placeholder="例: 1234567890-xxxx.apps.googleusercontent.com"
-              class="flex-1 rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30" />
-            <button type="button" id="btn-save-client-id" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs shrink-0 cursor-pointer">
-              ID保存
-            </button>
-          </div>
-          <div class="bg-white/90 border border-sky-200 rounded-lg p-2 flex items-center justify-between gap-2">
-            <div class="truncate">
-              <span class="text-[10px] text-slate-500 block">現在のオリジン（Google側の「＋ Add URI」に貼り付け）:</span>
-              <code id="current-origin-display" class="text-[11px] font-mono font-bold text-sky-900"></code>
-            </div>
-            <button type="button" id="btn-copy-origin" class="px-2.5 py-1 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold text-[11px] shrink-0 cursor-pointer">
-              コピー
-            </button>
-          </div>
-          <p class="text-[10px] text-sky-800/80 leading-relaxed">
-            ※Google Cloud Consoleで発行した「ウェブアプリケーション用クライアントID」を一度保存すると、以降ワンクリックでマイドライブ（<code>plm_analysis_memo_cloud.json</code>）へ自動保存・同期できます。
-          </p>
-        </div>
+        <p class="text-xs text-sky-900 leading-relaxed">
+          専用のGoogle Drive連携設定は組み込み済みです。下の<strong>「Googleログイン接続」</strong>を押すだけで、スマホ・PC間でマイドライブ（<code>plm_analysis_memo_cloud.json</code>）と自動同期できます。
+        </p>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
-          <button type="button" id="btn-gdrive-connect" class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm transition cursor-pointer">
+          <button type="button" id="btn-gdrive-connect" class="flex items-center justify-center gap-1.5 p-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-sm transition cursor-pointer">
             Googleログイン接続
           </button>
           <button type="button" id="btn-gdrive-push" disabled class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl bg-white hover:bg-sky-50 disabled:opacity-50 text-sky-800 border border-sky-300 font-bold text-xs transition cursor-pointer">
@@ -501,6 +482,32 @@
           </button>
         </div>
         <div id="gdrive-sync-info" class="text-[11px] text-sky-900 font-medium hidden"></div>
+
+        <!-- 高度な設定（クライアントID変更用・折りたたみ） -->
+        <details class="pt-1 border-t border-sky-200/70">
+          <summary class="text-[11px] text-sky-700 font-semibold cursor-pointer select-none">詳細設定（クライアントID・オリジン確認）</summary>
+          <div class="mt-2 space-y-2">
+            <div>
+              <label for="gdrive-client-id" class="block text-[10px] font-bold text-sky-900 mb-1">Google OAuth クライアントID</label>
+              <div class="flex gap-1.5">
+                <input type="text" id="gdrive-client-id"
+                  class="flex-1 rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-xs font-mono text-slate-800 focus:outline-none" />
+                <button type="button" id="btn-save-client-id" class="px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white font-bold text-xs shrink-0 cursor-pointer">
+                  ID保存
+                </button>
+              </div>
+            </div>
+            <div class="bg-white/90 border border-sky-200 rounded-lg p-2 flex items-center justify-between gap-2">
+              <div class="truncate">
+                <span class="text-[10px] text-slate-500 block">現在のオリジン:</span>
+                <code id="current-origin-display" class="text-[11px] font-mono font-bold text-sky-900"></code>
+              </div>
+              <button type="button" id="btn-copy-origin" class="px-2.5 py-1 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold text-[11px] shrink-0 cursor-pointer">
+                コピー
+              </button>
+            </div>
+          </div>
+        </details>
       </div>
 
       <!-- Excel (.xlsx) フォーマット出力 -->
@@ -589,6 +596,7 @@
     // ==========================================
     const STORAGE_KEY = 'plm_analysis_memo_logs_v1';
     const GDRIVE_CLIENT_ID_KEY = 'plm_gdrive_client_id_v1';
+    const DEFAULT_GDRIVE_CLIENT_ID = '733126368240-fufe89jurhnkc86npnf3tf536sg1e1v3.apps.googleusercontent.com';
     const GDRIVE_FILE_NAME = 'plm_analysis_memo_cloud.json';
     const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
@@ -633,7 +641,7 @@
       chartScope: 'day',      // 'day' | 'month'
       mobileTab: 'input',     // 'input' | 'timeline' | 'analytics'
       gdrive: {
-        clientId: localStorage.getItem(GDRIVE_CLIENT_ID_KEY) || '',
+        clientId: localStorage.getItem(GDRIVE_CLIENT_ID_KEY) || DEFAULT_GDRIVE_CLIENT_ID,
         accessToken: null,
         tokenClient: null,
         fileId: null,
@@ -750,7 +758,6 @@
     function saveToStorage() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.logs));
-        // Google Drive連携済みの場合はバックグラウンドで自動アップロード
         if (appState.gdrive.accessToken) {
           syncToGoogleDrive(true);
         }
@@ -803,7 +810,7 @@
     }
 
     function connectGoogleDrive() {
-      const clientId = (appState.gdrive.clientId || '').trim();
+      const clientId = (appState.gdrive.clientId || DEFAULT_GDRIVE_CLIENT_ID).trim();
       if (!clientId) {
         showToast('先にGoogle OAuth クライアントIDを入力して保存してください', 'error');
         return;
@@ -854,7 +861,6 @@
         return appState.gdrive.fileId;
       }
 
-      // 新規作成
       const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
         method: 'POST',
         headers: {
@@ -913,7 +919,6 @@
             const cloudLogs = JSON.parse(text);
             if (cloudLogs && typeof cloudLogs === 'object') {
               if (mergeLocal) {
-                // 日付ごとにローカルとクラウドをマージ
                 const allDates = new Set([...Object.keys(cloudLogs), ...Object.keys(appState.logs)]);
                 allDates.forEach(d => {
                   appState.logs[d] = { ...(cloudLogs[d] || {}), ...(appState.logs[d] || {}) };
@@ -926,7 +931,6 @@
             }
           }
         }
-        // マージ後の最新状態をクラウドにも反映
         await syncToGoogleDrive(true);
         showToast('Google Driveとデータを同期しました');
       } catch (err) {
@@ -1003,12 +1007,10 @@
       const mobileBadge = document.getElementById('mobile-tab-count');
       if (mobileBadge) mobileBadge.textContent = dayTotal;
 
-      // 1検体あたり平均時間（240分 ÷ 検体数）
       document.getElementById('stat-am-avg').textContent = amCount > 0 ? `${(240 / amCount).toFixed(1)} 分/件` : '-';
       document.getElementById('stat-pm-avg').textContent = pmCount > 0 ? `${(240 / pmCount).toFixed(1)} 分/件` : '-';
       document.getElementById('stat-ot-ratio').textContent = dayTotal > 0 ? `${Math.round((otCount / dayTotal) * 100)}%` : '0%';
 
-      // 月間累計
       const ym = appState.currentDate.slice(0, 7);
       const [yStr, mStr] = ym.split('-');
       document.getElementById('stat-month-label').textContent = `${yStr}年${Number(mStr)}月 累計`;
@@ -1171,7 +1173,6 @@
         }
       }).join('');
 
-      // 登録済み枠の編集クリックイベント設定
       list.querySelectorAll('.timeline-row-filled').forEach(row => {
         row.addEventListener('click', () => {
           openEditModal(row.getAttribute('data-time'));
@@ -1274,7 +1275,6 @@
 
       if (appState.inputMode === 'single') {
         let targetSlot = baseSlot;
-        // すでに枠が埋まっている場合、直後の空き枠へ自動スライド
         if (dayLogs[targetSlot] && (dayLogs[targetSlot].lims || dayLogs[targetSlot].material)) {
           const nextFree = findNextAvailableSlot(targetSlot, dayLogs);
           if (!nextFree) {
@@ -1295,12 +1295,10 @@
         renderAll();
         showToast(`${exactNowStr}（枠: ${targetSlot}）に記録しました`);
 
-        // 登録した枠へスクロール
         const rowEl = document.getElementById(`slot-row-${targetSlot.replace(':', '')}`);
         if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
       } else {
-        // 連続一括登録
         const count = Math.max(2, Math.min(30, parseInt(document.getElementById('batch-count-input').value, 10) || 3));
         const startIdx = TIME_SLOTS.findIndex(s => s.time === baseSlot);
         if (startIdx === -1) return;
@@ -1442,7 +1440,6 @@
 
       const wsData = Array.from({ length: 86 }, () => []);
 
-      // 左側ラベル列 (B列 = index 1)
       wsData[1][1] = '日付';
       wsData[3][1] = '前半';
       wsData[4][1] = '後半';
@@ -1450,7 +1447,6 @@
       wsData[6][1] = '合計';
       wsData[84][1] = '合計';
 
-      // 時刻行 (Row 10〜82 -> index 9〜81)
       TIME_SLOTS.forEach((slot, idx) => {
         wsData[9 + idx][1] = `${slot.time}:00`;
       });
@@ -1458,8 +1454,8 @@
       const totalRefs = [];
 
       targetDates.forEach((dateStr, dIdx) => {
-        const limsCol = 2 + dIdx * 2; // C, E, G...
-        const matCol = limsCol + 1;   // D, F, H...
+        const limsCol = 2 + dIdx * 2;
+        const matCol = limsCol + 1;
         const colLetter = getExcelColName(limsCol);
 
         wsData[1][limsCol] = formatJapaneseDateHeader(dateStr);
@@ -1489,7 +1485,6 @@
       const wb = XLSX.utils.book_new();
       const wsMain = XLSX.utils.aoa_to_sheet(wsData);
 
-      // 列幅設定
       const cols = [{ wch: 3 }, { wch: 11 }];
       targetDates.forEach(() => {
         cols.push({ wch: 16 }, { wch: 24 });
@@ -1498,7 +1493,6 @@
 
       XLSX.utils.book_append_sheet(wb, wsMain, sheetName);
 
-      // 建材マスタシート
       const masterRows = [['建材名ケンザイメイ'], ...MATERIAL_MASTER.map(m => [m])];
       const wsMaster = XLSX.utils.aoa_to_sheet(masterRows);
       wsMaster['!cols'] = [{ wch: 32 }];
@@ -1814,6 +1808,23 @@
       document.getElementById('btn-gdrive-connect').addEventListener('click', connectGoogleDrive);
       document.getElementById('btn-gdrive-push').addEventListener('click', () => syncToGoogleDrive(false));
       document.getElementById('btn-gdrive-pull').addEventListener('click', () => pullFromGoogleDrive(true));
+
+      document.getElementById('btn-quick-excel').addEventListener('click', () => exportExcelWorkbook('month'));
+      document.getElementById('btn-export-month-xlsx').addEventListener('click', () => exportExcelWorkbook('month'));
+      document.getElementById('btn-export-day-xlsx').addEventListener('click', () => exportExcelWorkbook('day'));
+
+      document.getElementById('btn-export-day-csv').addEventListener('click', () => exportCsv('day'));
+      document.getElementById('btn-export-month-csv').addEventListener('click', () => exportCsv('month'));
+      document.getElementById('btn-backup-json').addEventListener('click', backupJson);
+      document.getElementById('input-restore-json').addEventListener('change', (e) => {
+        restoreJson(e.target.files[0]);
+        e.target.value = '';
+      });
+      document.getElementById('btn-load-demo').addEventListener('click', () => {
+        loadDemoData();
+        dataModal.classList.add('hidden');
+        dataModal.classList.remove('flex');
+      });
       document.getElementById('btn-clear-day').addEventListener('click', () => {
         showConfirm(
           '本日のデータを全消去',
