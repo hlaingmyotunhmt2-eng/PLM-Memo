@@ -931,6 +931,7 @@
       records: {},
       selectedMaterial: '',
       materialSearch: '',
+      chipFilterKeyword: '',
       analysisType: 'primary', // 'primary'（一次分析） | 'dc'（DC分析）
       entryMode: 'single',
       filterCategory: 'all',
@@ -1661,27 +1662,46 @@
       container.innerHTML = chipNames.map(name => {
         const isSelected = appState.selectedMaterial === name;
         const cls = isSelected
-          ? 'bg-lab-600 text-white border-lab-600 shadow-2xs'
-          : 'bg-white text-slate-700 border-slate-200 hover:border-lab-400 hover:bg-lab-50';
-        return `<button type="button" data-mat="${escapeHtml(name)}" class="freq-mat-chip px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer">${escapeHtml(name)}</button>`;
+          ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm ring-2 ring-emerald-500/30'
+          : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400 hover:bg-emerald-50';
+        const checkIcon = isSelected ? '<span class="mr-1 font-extrabold">✓</span>' : '';
+        return `<button type="button" data-mat="${escapeHtml(name)}" class="freq-mat-chip inline-flex items-center px-2.5 py-1 rounded-lg border text-[11px] font-bold transition cursor-pointer ${cls}">${checkIcon}${escapeHtml(name)}</button>`;
       }).join('');
 
       container.querySelectorAll('.freq-mat-chip').forEach(btn => {
         btn.addEventListener('click', () => {
-          selectMaterial(btn.getAttribute('data-mat'));
+          selectMaterial(btn.getAttribute('data-mat'), 'chip');
         });
       });
+    }
+
+    function getRelatedKeywordForMaterial(name) {
+      if (!name) return '';
+      if (name.includes('ケイカル')) return 'ケイカル';
+      if (name.includes('石こうボード')) return '石こうボード';
+      if (name.includes('サイディング') || name.includes('セメント板')) return 'セメント';
+      if (name.includes('タイル')) return 'タイル';
+      if (name.includes('塗材') || name.includes('吹付')) return '塗材';
+      if (name.includes('断熱') || name.includes('保温')) return '断熱';
+      if (name.includes('吸音')) return '吸音';
+      return name;
     }
 
     function renderMaterialOptions() {
       const grid = document.getElementById('material-options-grid');
       if (!grid) return;
       const query = appState.materialSearch.trim().toLowerCase();
-      const filtered = MATERIAL_MASTER.filter(m =>
-        !query ||
-        m.name.toLowerCase().includes(query) ||
-        m.code.toLowerCase().includes(query)
-      );
+      const chipKw = (appState.chipFilterKeyword || '').trim().toLowerCase();
+
+      const filtered = MATERIAL_MASTER.filter(m => {
+        if (chipKw) {
+          return m.name.toLowerCase().includes(chipKw) || m.name === appState.selectedMaterial;
+        }
+        if (query) {
+          return m.name.toLowerCase().includes(query) || m.code.toLowerCase().includes(query);
+        }
+        return true;
+      });
 
       if (filtered.length === 0) {
         grid.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-slate-400">一致する建材がありません</div>`;
@@ -1691,10 +1711,10 @@
       grid.innerHTML = filtered.map(m => {
         const isSelected = appState.selectedMaterial === m.name;
         const cls = isSelected
-          ? 'bg-lab-600 text-white border-lab-600 font-bold shadow-2xs'
-          : 'bg-white text-slate-700 border-slate-200 hover:border-lab-400 hover:bg-lab-50 font-medium';
+          ? 'bg-emerald-600 text-white border-emerald-600 font-bold shadow-sm'
+          : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-400 hover:bg-emerald-50 font-medium';
         const codeCls = isSelected
-          ? 'bg-white/20 text-white'
+          ? 'bg-white/25 text-white'
           : 'bg-slate-100 text-slate-500';
         return `
           <button type="button" data-mat="${escapeHtml(m.name)}" class="mat-option-btn flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg border text-left text-xs transition cursor-pointer ${cls}">
@@ -1706,14 +1726,66 @@
 
       grid.querySelectorAll('.mat-option-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          selectMaterial(btn.getAttribute('data-mat'));
+          selectMaterial(btn.getAttribute('data-mat'), 'grid');
         });
       });
     }
 
-    function selectMaterial(name) {
+    function selectMaterial(name, source = 'grid') {
       appState.selectedMaterial = name;
       document.getElementById('selected-material-value').value = name;
+      const matSearchInput = document.getElementById('material-search-input');
+      const clearMatSearchBtn = document.getElementById('btn-clear-material-search');
+
+      appState.materialSearch = name;
+      if (matSearchInput) matSearchInput.value = name;
+      if (clearMatSearchBtn) clearMatSearchBtn.classList.toggle('hidden', !name);
+
+      if (source === 'chip') {
+        appState.chipFilterKeyword = getRelatedKeywordForMaterial(name);
+      } else {
+        appState.chipFilterKeyword = '';
+      }
+      renderFrequentMaterials();
+      renderMaterialOptions();
+    }
+
+    function handleMaterialSearchInput(rawQuery) {
+      appState.chipFilterKeyword = '';
+      appState.materialSearch = rawQuery;
+      const trimmed = rawQuery.trim();
+      if (!trimmed) {
+        appState.selectedMaterial = '';
+        document.getElementById('selected-material-value').value = '';
+        renderFrequentMaterials();
+        renderMaterialOptions();
+        return;
+      }
+
+      const lower = trimmed.toLowerCase();
+      // 1. 略号（code）または名称の完全一致を最優先で自動選択
+      const exactMatch = MATERIAL_MASTER.find(
+        m => m.code.toLowerCase() === lower || m.name.toLowerCase() === lower
+      );
+      if (exactMatch) {
+        appState.selectedMaterial = exactMatch.name;
+        document.getElementById('selected-material-value').value = exactMatch.name;
+        renderFrequentMaterials();
+        renderMaterialOptions();
+        return;
+      }
+
+      // 2. 部分一致が1件だけ、または先頭候補を自動選択
+      const filtered = MATERIAL_MASTER.filter(
+        m => m.name.toLowerCase().includes(lower) || m.code.toLowerCase().includes(lower)
+      );
+      if (filtered.length > 0) {
+        appState.selectedMaterial = filtered[0].name;
+        document.getElementById('selected-material-value').value = filtered[0].name;
+      } else {
+        appState.selectedMaterial = '';
+        document.getElementById('selected-material-value').value = '';
+      }
       renderFrequentMaterials();
       renderMaterialOptions();
     }
@@ -1818,6 +1890,7 @@
       appState.selectedMaterial = '';
       document.getElementById('selected-material-value').value = '';
       appState.materialSearch = '';
+      appState.chipFilterKeyword = '';
       document.getElementById('material-search-input').value = '';
       document.getElementById('btn-clear-material-search').classList.add('hidden');
 
@@ -2566,15 +2639,19 @@
       const matSearchInput = document.getElementById('material-search-input');
       const clearMatSearchBtn = document.getElementById('btn-clear-material-search');
       matSearchInput.addEventListener('input', () => {
-        appState.materialSearch = matSearchInput.value;
         clearMatSearchBtn.classList.toggle('hidden', !matSearchInput.value);
-        renderMaterialOptions();
+        handleMaterialSearchInput(matSearchInput.value);
       });
       clearMatSearchBtn.addEventListener('click', () => {
         appState.materialSearch = '';
+        appState.chipFilterKeyword = '';
         matSearchInput.value = '';
         clearMatSearchBtn.classList.add('hidden');
+        appState.selectedMaterial = '';
+        document.getElementById('selected-material-value').value = '';
+        renderFrequentMaterials();
         renderMaterialOptions();
+        matSearchInput.focus();
       });
 
       // フォーム送信
