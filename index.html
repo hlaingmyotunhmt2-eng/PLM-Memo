@@ -1749,6 +1749,33 @@
         ? Math.min(20, Math.max(2, parseInt(document.getElementById('batch-count-input').value || '2', 10)))
         : 1;
 
+      // 一次分析・DC分析を問わず、同じLIMS番号が既に登録されていないか全体重複チェック
+      const typeLabel = appState.analysisType === 'dc' ? 'DC分析' : '一次分析';
+      let checkLims = check.value;
+      for (let i = 0; i < count; i++) {
+        let duplicateFound = null;
+        Object.entries(appState.records).forEach(([dKey, list]) => {
+          if (duplicateFound || !Array.isArray(list)) return;
+          const hit = list.find(item => item.lims === checkLims);
+          if (hit) {
+            duplicateFound = { dateISO: dKey, item: hit };
+          }
+        });
+
+        if (duplicateFound) {
+          const prevType = duplicateFound.item.analysisType === 'dc' ? 'DC分析' : '一次分析';
+          const prevMat = duplicateFound.item.material || '未指定';
+          const prevDate = duplicateFound.dateISO === dateISO ? `本日 ${duplicateFound.item.exactTime}` : duplicateFound.dateISO;
+          errBox.textContent = `重複エラー: 「${checkLims}」は既に${prevType}で登録済みです（${prevDate} / 建材: ${prevMat}）。同じLIMS番号は登録できません。`;
+          errBox.classList.remove('hidden');
+          limsInput.classList.add('border-rose-500', 'bg-rose-50/40');
+          limsInput.focus();
+          showToast(`重複エラー: ${checkLims} は既に${prevType}で登録済みです`, 'error');
+          return;
+        }
+        checkLims = incrementLimsString(checkLims);
+      }
+
       let currentLims = check.value;
       for (let i = 0; i < count; i++) {
         dayList.push({
@@ -1778,7 +1805,6 @@
         appState.dcPage = appState.sortOrder === 'asc' ? totalPages : 1;
       }
 
-      const typeLabel = appState.analysisType === 'dc' ? 'DC分析' : '一次分析';
       showToast(
         count > 1
           ? `${typeLabel}を ${count}検体 連続打刻しました (${exactTime})`
@@ -1859,12 +1885,35 @@
         return;
       }
 
+      const nextType = document.getElementById('edit-analysis-type-value').value === 'dc' ? 'dc' : 'primary';
+
+      // 自分以外の全レコード（一次分析・DC分析問わず）に同じLIMS番号が存在しないか重複チェック
+      let duplicateFound = null;
+      Object.entries(appState.records).forEach(([dKey, list]) => {
+        if (duplicateFound || !Array.isArray(list)) return;
+        const hit = list.find(item =>
+          item.id !== recordId &&
+          item.lims === check.value
+        );
+        if (hit) {
+          duplicateFound = { dateISO: dKey, item: hit };
+        }
+      });
+
+      if (duplicateFound) {
+        const prevType = duplicateFound.item.analysisType === 'dc' ? 'DC分析' : '一次分析';
+        const prevMat = duplicateFound.item.material || '未指定';
+        errBox.textContent = `重複エラー: 「${check.value}」は既に${prevType}で登録済みです（${duplicateFound.dateISO} / 建材: ${prevMat}）。`;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
       const entries = getNormalizedDayEntries(appState.currentDate);
       const idx = entries.findIndex(r => r.id === recordId);
       if (idx >= 0) {
         entries[idx].lims = check.value;
         entries[idx].material = document.getElementById('edit-material-select').value;
-        entries[idx].analysisType = document.getElementById('edit-analysis-type-value').value === 'dc' ? 'dc' : 'primary';
+        entries[idx].analysisType = nextType;
         setDayEntries(appState.currentDate, entries);
         saveRecordsToStorage();
         renderAll();
