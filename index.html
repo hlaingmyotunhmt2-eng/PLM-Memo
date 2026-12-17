@@ -530,8 +530,8 @@
                 ＋ よく使う建材（ワンタップ選択）を表示
               </button>
 
-              <!-- 建材マスタ選択グリッド -->
-              <div id="material-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-1.5 max-h-20 sm:max-h-44 overflow-y-auto p-1 sm:p-1.5 rounded-xl bg-slate-50 border border-slate-200"></div>
+              <!-- 建材マスタ選択グリッド（ミニ窓・スマホ幅では自動で非表示にして自動打刻ボタンまで1画面に収める） -->
+              <div id="material-options-grid" class="hidden md:grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-1.5 max-h-20 sm:max-h-44 overflow-y-auto p-1 sm:p-1.5 rounded-xl bg-slate-50 border border-slate-200"></div>
               <input type="hidden" id="selected-material-value" required />
             </div>
 
