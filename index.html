@@ -969,8 +969,7 @@
     const STORAGE_KEY = 'plm_analysis_memo_logs_v1';
     const GDRIVE_CFG_KEY = 'plm_gdrive_config_v1';
     const GDRIVE_FILE_NAME = 'plm_analysis_memo_cloud.json';
-    const OLD_PLACEHOLDER_CLIENT_ID = '510738152383-q56ip1l1hrc6n346q273v6j7kltl4m9b.apps.googleusercontent.com';
-    const DEFAULT_GDRIVE_CLIENT_ID = '733126368240-fufe89jurhnkc86npnf3tf536sg1e1v3.apps.googleusercontent.com';
+    const DEFAULT_GDRIVE_CLIENT_ID = '';
 
     // 73枠のExcelエクスポート用タイムスロット（09:00〜21:00）
     const TIME_SLOTS = (() => {
@@ -1014,7 +1013,7 @@
       dashLimsSearch: '',
       mobileTab: 'input',
       gdrive: {
-        clientId: DEFAULT_GDRIVE_CLIENT_ID,
+        clientId: '',
         accessToken: '',
         fileId: '',
         connected: false,
@@ -1177,10 +1176,7 @@
         const raw = localStorage.getItem(GDRIVE_CFG_KEY);
         if (raw) {
           const cfg = JSON.parse(raw);
-          const savedId = (cfg.clientId || '').trim();
-          appState.gdrive.clientId = (!savedId || savedId === OLD_PLACEHOLDER_CLIENT_ID)
-            ? DEFAULT_GDRIVE_CLIENT_ID
-            : savedId;
+          appState.gdrive.clientId = (cfg.clientId || '').trim();
           appState.gdrive.fileId = cfg.fileId || '';
           appState.gdrive.lastSyncedAt = cfg.lastSyncedAt || '';
         }
@@ -1266,7 +1262,8 @@
           }
           appState.gdrive.accessToken = tokenResponse.access_token;
           appState.gdrive.connected = true;
-          updateCloudStatusUI();
+      document.getElementById('gdrive-client-id').value = appState.gdrive.clientId || '';
+      updateCloudStatusUI();
           showToast('Google Driveに接続しました。クラウドデータを確認中...', 'success');
           await syncWithGoogleDrive();
         }
