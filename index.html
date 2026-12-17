@@ -132,10 +132,10 @@
   </header>
 
   <!-- メインコンテンツ -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 pb-24 md:pb-8 space-y-4 sm:space-y-5">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 lg:px-8 py-2 sm:py-6 pb-16 md:pb-8 space-y-2.5 sm:space-y-5">
 
-    <!-- スマホ・ミニウィンドウ専用 コンパクト本日サマリーバー -->
-    <div id="mobile-compact-summary" class="flex md:hidden items-center justify-between bg-white rounded-xl px-3 py-2 border border-slate-200 shadow-2xs text-xs">
+    <!-- スマホ・ミニウィンドウ専用 コンパクト本日サマリーバー（PCは非表示・ミニ窓では縦スペース節約のため非表示） -->
+    <div id="mobile-compact-summary" class="hidden items-center justify-between bg-white rounded-xl px-3 py-1.5 border border-slate-200 shadow-2xs text-xs">
       <div class="flex items-center gap-2">
         <span class="font-bold text-slate-700">本日計: <span id="mobile-bar-day-total" class="text-sm font-extrabold text-lab-700">0</span>件</span>
         <span class="text-slate-300">|</span>
@@ -387,8 +387,8 @@
       </div>
     </section>
 
-    <!-- モバイル・ミニウィンドウ用ビュー切替タブ（上部） -->
-    <div id="mobile-view-tabs" class="flex md:hidden bg-slate-200/80 p-1 rounded-xl">
+    <!-- モバイル・ミニウィンドウ用ビュー切替タブ（下部固定ナビと重複するため非表示にして縦スペースを確保） -->
+    <div id="mobile-view-tabs" class="hidden bg-slate-200/80 p-1 rounded-xl">
       <button type="button" data-mobile-tab="input" class="mobile-tab-btn flex-1 py-2 text-xs font-bold rounded-lg bg-white text-lab-700 shadow-sm transition cursor-pointer">
         記録入力
       </button>
@@ -428,25 +428,25 @@
       <div class="lg:col-span-5 space-y-5">
 
         <!-- 入力フォームカード -->
-        <section id="section-input" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-3.5">
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
-              <span class="w-2 h-5 rounded-full bg-lab-600 inline-block"></span>
+        <section id="section-input" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-5">
+          <div class="flex items-center justify-between mb-2 sm:mb-3.5">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5 sm:gap-2">
+              <span class="w-1.5 sm:w-2 h-4 sm:h-5 rounded-full bg-lab-600 inline-block"></span>
               分析記録の登録
             </h2>
-            <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold">
-              <button type="button" id="mode-single-btn" class="px-2.5 py-1 rounded-md bg-white text-lab-700 shadow-xs transition cursor-pointer">1検体</button>
-              <button type="button" id="mode-batch-btn" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">連続一括</button>
+            <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] sm:text-xs font-semibold">
+              <button type="button" id="mode-single-btn" class="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md bg-white text-lab-700 shadow-xs transition cursor-pointer">1検体</button>
+              <button type="button" id="mode-batch-btn" class="px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">連続一括</button>
             </div>
           </div>
 
-          <form id="entry-form" class="space-y-3.5" novalidate>
+          <form id="entry-form" class="space-y-2 sm:space-y-3.5" novalidate>
             <!-- 1. LIMS番号 ＆ 一次分析 / DC分析 選択 -->
             <div>
-              <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center justify-between mb-1">
                 <label for="lims-input" class="block text-xs font-bold text-slate-700">
                   LIMS番号 <span class="text-rose-500">*</span>
-                  <span class="text-[11px] font-normal text-slate-400 ml-1">(形式: A000000-A1-000)</span>
+                  <span class="hidden sm:inline text-[11px] font-normal text-slate-400 ml-1">(形式: A000000-A1-000)</span>
                 </label>
                 <button type="button" id="btn-increment-lims" class="text-[11px] font-semibold text-lab-700 hover:text-lab-800 bg-lab-50 hover:bg-lab-100 px-2 py-0.5 rounded-md border border-lab-200 transition cursor-pointer">
                   +1 連番セット
@@ -454,12 +454,12 @@
               </div>
 
               <!-- 一次分析 / DC分析 選択ボタン -->
-              <div class="grid grid-cols-2 gap-2 mb-2">
-                <button type="button" id="btn-type-primary" class="py-2 px-3 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-800 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <div class="grid grid-cols-2 gap-1.5 sm:gap-2 mb-1.5 sm:mb-2">
+                <button type="button" id="btn-type-primary" class="py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-800 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
                   <span class="w-2 h-2 rounded-full bg-sky-600"></span>
                   一次分析
                 </button>
-                <button type="button" id="btn-type-dc" class="py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <button type="button" id="btn-type-dc" class="py-1.5 sm:py-2 px-2.5 sm:px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer">
                   <span class="w-2 h-2 rounded-full bg-slate-300"></span>
                   DC分析
                 </button>
@@ -473,7 +473,7 @@
                   maxlength="20"
                   autocomplete="off"
                   required
-                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lab-500/30 focus:border-lab-600 transition uppercase"
+                  class="w-full px-3 py-1.5 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lab-500/30 focus:border-lab-600 transition uppercase"
                 />
                 <button type="button" id="btn-clear-lims" title="クリア" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -500,18 +500,18 @@
                 <label for="material-search-input" class="block text-xs font-bold text-slate-700">
                   建材名・略号（31種マスタ） <span class="text-rose-500">*</span>
                 </label>
-                <span class="text-[11px] text-slate-400">略号(K1, GSA等)や名称で検索</span>
+                <span class="hidden sm:inline text-[11px] text-slate-400">略号(K1, GSA等)や名称で検索</span>
               </div>
 
               <!-- 検索入力 -->
-              <div class="relative mb-2">
+              <div class="relative mb-1.5 sm:mb-2">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <input
                   type="text"
                   id="material-search-input"
                   placeholder="例: K1, GSA, Pタイル, ケイカル..."
                   autocomplete="off"
-                  class="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lab-500/30 focus:border-lab-600 transition"
+                  class="w-full pl-9 pr-8 py-1.5 sm:py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-lab-500/30 focus:border-lab-600 transition"
                 />
                 <button type="button" id="btn-clear-material-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -531,7 +531,7 @@
               </button>
 
               <!-- 建材マスタ選択グリッド -->
-              <div id="material-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto p-1.5 rounded-xl bg-slate-50 border border-slate-200"></div>
+              <div id="material-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-1.5 max-h-20 sm:max-h-44 overflow-y-auto p-1 sm:p-1.5 rounded-xl bg-slate-50 border border-slate-200"></div>
               <input type="hidden" id="selected-material-value" required />
             </div>
 
@@ -539,7 +539,7 @@
             <button
               type="submit"
               id="btn-submit-entry"
-              class="w-full py-3 px-4 rounded-xl bg-lab-600 hover:bg-lab-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm shadow-lab-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+              class="w-full py-2.5 sm:py-3 px-4 rounded-xl bg-lab-600 hover:bg-lab-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-sm shadow-lab-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
               <span id="submit-btn-text">一次分析を今の時刻で自動打刻</span>
