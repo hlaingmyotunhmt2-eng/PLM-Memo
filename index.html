@@ -1176,7 +1176,7 @@
         const raw = localStorage.getItem(GDRIVE_CFG_KEY);
         if (raw) {
           const cfg = JSON.parse(raw);
-          appState.gdrive.clientId = (cfg.clientId || '').trim();
+          appState.gdrive.clientId = '';
           appState.gdrive.fileId = cfg.fileId || '';
           appState.gdrive.lastSyncedAt = cfg.lastSyncedAt || '';
         }
@@ -1188,7 +1188,6 @@
     function saveGDriveConfig() {
       try {
         localStorage.setItem(GDRIVE_CFG_KEY, JSON.stringify({
-          clientId: appState.gdrive.clientId,
           fileId: appState.gdrive.fileId,
           lastSyncedAt: appState.gdrive.lastSyncedAt
         }));
@@ -1250,7 +1249,6 @@
       }
 
       appState.gdrive.clientId = clientIdInput;
-      saveGDriveConfig();
 
       tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: clientIdInput,
