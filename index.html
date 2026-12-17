@@ -393,6 +393,40 @@
           </div>
         </div>
       </div>
+
+      <!-- ダッシュボード内：対象期間のLIMS番号一覧・検索 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-1.5 h-4 rounded-full bg-lab-600"></span>
+            <h3 class="text-sm font-bold text-slate-800">LIMS番号一覧（対象期間）</h3>
+            <span id="dash-lims-count-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">0件</span>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="dash-lims-search" placeholder="LIMS番号・建材名で検索..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-indigo-500" />
+          </div>
+        </div>
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="max-h-72 overflow-y-auto overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-[11px] font-bold text-slate-600 sticky top-0 z-10 border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2 whitespace-nowrap">日付 / 時刻</th>
+                  <th class="px-3 py-2 whitespace-nowrap">区分</th>
+                  <th class="px-3 py-2 whitespace-nowrap">LIMS番号</th>
+                  <th class="px-3 py-2 whitespace-nowrap">建材名</th>
+                </tr>
+              </thead>
+              <tbody id="dash-lims-tbody" class="divide-y divide-slate-100 bg-white">
+                <tr>
+                  <td colspan="4" class="px-3 py-6 text-center text-slate-400">該当データがありません</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- モバイル・ミニウィンドウ用ビュー切替タブ（下部固定ナビと重複するため非表示にして縦スペースを確保） -->
@@ -960,6 +994,7 @@
       dashPeriod: 'year',
       dashAnalysisType: 'all', // 'all' | 'primary' | 'dc'
       dashIncludeUnspecified: true,
+      dashLimsSearch: '',
       mobileTab: 'input',
       gdrive: {
         clientId: DEFAULT_GDRIVE_CLIENT_ID,
@@ -1471,6 +1506,7 @@
           const wb = XLSX.read(data, { type: 'array' });
           let importedCount = 0;
           let updatedCount = 0;
+          let skippedDupCount = 0;
           const [defaultYear] = appState.currentDate.split('-').map(Number);
 
           wb.SheetNames.forEach(sheetName => {
@@ -1579,6 +1615,8 @@
                   if (normalizedMat && dayList[existingIdx].material !== normalizedMat) {
                     dayList[existingIdx].material = normalizedMat;
                     updatedCount++;
+                  } else {
+                    skippedDupCount++;
                   }
                 } else {
                   dayList.push({
@@ -1600,9 +1638,11 @@
           if (importedCount > 0 || updatedCount > 0) {
             saveRecordsToStorage();
             renderAll();
-            showToast(`Excel取込完了: 新規 ${importedCount}件 / 備考建材名更新 ${updatedCount}件`, 'success');
+            showToast(`Excel取込完了: 新規 ${importedCount}件 / 更新 ${updatedCount}件 / 既存スキップ ${skippedDupCount}件`, 'success');
+          } else if (skippedDupCount > 0) {
+            showToast(`新規データなし（すべて登録済みです: ${skippedDupCount}件スキップ）`, 'info');
           } else {
-            showToast('取り込める新規分析データが見つかりませんでした', 'warning');
+            showToast('取り込める分析データが見つかりませんでした（日付・時刻列の形式をご確認ください）', 'warning');
           }
         } catch (err) {
           console.error('Excel import error:', err);
@@ -2444,6 +2484,45 @@
       document.getElementById('kpi-top-material').textContent = sortedMats.length > 0
         ? `${sortedMats[0][0]} (${sortedMats[0][1]}件)`
         : '-';
+
+      // ダッシュボード内 LIMS番号一覧の描画
+      const dashLimsTbody = document.getElementById('dash-lims-tbody');
+      const dashLimsBadge = document.getElementById('dash-lims-count-badge');
+      if (dashLimsTbody && dashLimsBadge) {
+        const searchQ = (appState.dashLimsSearch || '').trim().toLowerCase();
+        const limsRows = activeEntries
+          .filter(item => {
+            if (!searchQ) return true;
+            return (item.lims || '').toLowerCase().includes(searchQ) ||
+                   (item.material || '').toLowerCase().includes(searchQ) ||
+                   (item.dateISO || '').includes(searchQ);
+          })
+          .sort((a, b) => {
+            const dCmp = (b.dateISO || '').localeCompare(a.dateISO || '');
+            if (dCmp !== 0) return dCmp;
+            return (b.exactTime || '').localeCompare(a.exactTime || '');
+          });
+
+        dashLimsBadge.textContent = `${limsRows.length}件`;
+        if (limsRows.length === 0) {
+          dashLimsTbody.innerHTML = `<tr><td colspan="4" class="px-3 py-6 text-center text-slate-400">該当するLIMS番号がありません</td></tr>`;
+        } else {
+          dashLimsTbody.innerHTML = limsRows.map(item => {
+            const typeBadge = item.analysisType === 'dc'
+              ? '<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-bold">DC</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">一次</span>';
+            const matText = item.material || '未指定';
+            return `
+              <tr class="hover:bg-slate-50 transition">
+                <td class="px-3 py-2 whitespace-nowrap font-mono text-slate-600">${escapeHtml(item.dateISO)} <span class="text-slate-400">${escapeHtml(item.exactTime)}</span></td>
+                <td class="px-3 py-2 whitespace-nowrap">${typeBadge}</td>
+                <td class="px-3 py-2 whitespace-nowrap font-mono font-bold text-lab-800">${escapeHtml(item.lims)}</td>
+                <td class="px-3 py-2 text-slate-800 font-medium">${escapeHtml(matText)}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
     }
 
     // =========================================================================
@@ -2601,6 +2680,13 @@
         appState.dashIncludeUnspecified = e.target.checked;
         renderDashboard();
       });
+      const dashLimsSearchEl = document.getElementById('dash-lims-search');
+      if (dashLimsSearchEl) {
+        dashLimsSearchEl.addEventListener('input', (e) => {
+          appState.dashLimsSearch = e.target.value;
+          renderDashboard();
+        });
+      }
 
       document.querySelectorAll('.period-card').forEach(card => {
         card.addEventListener('click', () => {
