@@ -256,6 +256,9 @@
           </div>
           <select id="dash-year-select" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
           <select id="dash-month-select" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500"></select>
+          <button type="button" id="btn-dash-delete-month" class="px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer whitespace-nowrap">
+            この月を削除
+          </button>
           <span id="dash-week-label" class="text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200">週間: -</span>
           <button type="button" id="btn-close-dashboard" class="hidden md:inline-block px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-600 cursor-pointer">
             記録画面へ戻る
@@ -416,11 +419,12 @@
                   <th class="px-3 py-2 whitespace-nowrap">区分</th>
                   <th class="px-3 py-2 whitespace-nowrap">LIMS番号</th>
                   <th class="px-3 py-2 whitespace-nowrap">建材名</th>
+                  <th class="px-3 py-2 whitespace-nowrap text-right">操作</th>
                 </tr>
               </thead>
               <tbody id="dash-lims-tbody" class="divide-y divide-slate-100 bg-white">
                 <tr>
-                  <td colspan="4" class="px-3 py-6 text-center text-slate-400">該当データがありません</td>
+                  <td colspan="5" class="px-3 py-6 text-center text-slate-400">該当データがありません</td>
                 </tr>
               </tbody>
             </table>
@@ -2513,7 +2517,7 @@
 
         dashLimsBadge.textContent = `${limsRows.length}件`;
         if (limsRows.length === 0) {
-          dashLimsTbody.innerHTML = `<tr><td colspan="4" class="px-3 py-6 text-center text-slate-400">該当するLIMS番号がありません</td></tr>`;
+          dashLimsTbody.innerHTML = `<tr><td colspan="5" class="px-3 py-6 text-center text-slate-400">該当するLIMS番号がありません</td></tr>`;
         } else {
           dashLimsTbody.innerHTML = limsRows.map(item => {
             const typeBadge = item.analysisType === 'dc'
@@ -2526,9 +2530,54 @@
                 <td class="px-3 py-2 whitespace-nowrap">${typeBadge}</td>
                 <td class="px-3 py-2 whitespace-nowrap font-mono font-bold text-lab-800">${escapeHtml(item.lims)}</td>
                 <td class="px-3 py-2 text-slate-800 font-medium">${escapeHtml(matText)}</td>
+                <td class="px-3 py-2 whitespace-nowrap text-right">
+                  <button type="button" data-date="${escapeHtml(item.dateISO)}" data-id="${escapeHtml(item.id)}" class="dash-edit-btn px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-lab-400 hover:text-lab-700 text-[11px] font-bold text-slate-600 transition cursor-pointer">編集</button>
+                  <button type="button" data-date="${escapeHtml(item.dateISO)}" data-id="${escapeHtml(item.id)}" data-lims="${escapeHtml(item.lims)}" class="dash-delete-btn ml-1 px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition cursor-pointer">削除</button>
+                </td>
               </tr>
             `;
           }).join('');
+
+          // 編集ボタン：その日付にセットして編集モーダルを開く
+          dashLimsTbody.querySelectorAll('.dash-edit-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const targetDate = btn.getAttribute('data-date');
+              const targetId = btn.getAttribute('data-id');
+              if (targetDate) {
+                appState.currentDate = targetDate;
+                openEditModal(targetId);
+              }
+            });
+          });
+
+          // 削除ボタン：2段階確認（誤操作防止）でその場で1件削除
+          dashLimsTbody.querySelectorAll('.dash-delete-btn').forEach(btn => {
+            let confirmTimer = null;
+            btn.addEventListener('click', () => {
+              const targetDate = btn.getAttribute('data-date');
+              const targetId = btn.getAttribute('data-id');
+              const targetLims = btn.getAttribute('data-lims');
+
+              if (btn.getAttribute('data-confirm') !== 'true') {
+                btn.setAttribute('data-confirm', 'true');
+                btn.textContent = '本当に削除?';
+                btn.className = 'dash-delete-btn ml-1 px-2 py-1 rounded-lg border border-rose-600 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition cursor-pointer';
+                confirmTimer = setTimeout(() => {
+                  btn.setAttribute('data-confirm', 'false');
+                  btn.textContent = '削除';
+                  btn.className = 'dash-delete-btn ml-1 px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition cursor-pointer';
+                }, 4000);
+                return;
+              }
+
+              clearTimeout(confirmTimer);
+              const list = getNormalizedDayEntries(targetDate).filter(r => r.id !== targetId);
+              setDayEntries(targetDate, list);
+              saveRecordsToStorage();
+              renderAll();
+              showToast(`${targetDate} の [${targetLims}] を削除しました`, 'info');
+            });
+          });
         }
       }
     }
@@ -2680,6 +2729,47 @@
         appState.dashYear = parseInt(e.target.value, 10);
         renderDashboard();
       });
+
+      // ダッシュボード：選択中の月（例：2024年12月）のデータをまとめて削除（2段階確認）
+      let dashDeleteConfirmTimer = null;
+      const btnDashDeleteMonth = document.getElementById('btn-dash-delete-month');
+      if (btnDashDeleteMonth) {
+        btnDashDeleteMonth.addEventListener('click', () => {
+          const ymPrefix = `${appState.dashYear}-${String(appState.dashMonth).padStart(2, '0')}`;
+          const targetKeys = Object.keys(appState.records).filter(k => k.startsWith(ymPrefix));
+          if (targetKeys.length === 0) {
+            showToast(`${appState.dashYear}年${appState.dashMonth}月のデータはありません`, 'info');
+            return;
+          }
+
+          if (btnDashDeleteMonth.getAttribute('data-confirm') !== 'true') {
+            btnDashDeleteMonth.setAttribute('data-confirm', 'true');
+            btnDashDeleteMonth.textContent = `${appState.dashYear}/${appState.dashMonth} を本当に削除?`;
+            btnDashDeleteMonth.className = 'px-2.5 py-1.5 rounded-xl border border-rose-600 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer whitespace-nowrap shadow-sm';
+            clearTimeout(dashDeleteConfirmTimer);
+            dashDeleteConfirmTimer = setTimeout(() => {
+              btnDashDeleteMonth.setAttribute('data-confirm', 'false');
+              btnDashDeleteMonth.textContent = 'この月を削除';
+              btnDashDeleteMonth.className = 'px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer whitespace-nowrap';
+            }, 4000);
+            return;
+          }
+
+          clearTimeout(dashDeleteConfirmTimer);
+          let deletedCount = 0;
+          targetKeys.forEach(k => {
+            const list = getNormalizedDayEntries(k);
+            deletedCount += list.length;
+            delete appState.records[k];
+          });
+          btnDashDeleteMonth.setAttribute('data-confirm', 'false');
+          btnDashDeleteMonth.textContent = 'この月を削除';
+          btnDashDeleteMonth.className = 'px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition cursor-pointer whitespace-nowrap';
+          saveRecordsToStorage();
+          renderAll();
+          showToast(`${appState.dashYear}年${appState.dashMonth}月のデータ ${deletedCount}件 を削除しました`, 'success');
+        });
+      }
       document.getElementById('dash-month-select').addEventListener('change', (e) => {
         appState.dashMonth = parseInt(e.target.value, 10);
         appState.dashPeriod = 'month';
