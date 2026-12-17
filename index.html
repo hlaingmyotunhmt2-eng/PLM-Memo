@@ -519,10 +519,16 @@
               </div>
 
               <!-- よく使う建材クイックチップ -->
-              <div class="mb-2">
-                <span class="text-[11px] font-semibold text-slate-400 block mb-1">よく使う建材（ワンタップ選択）</span>
+              <div id="frequent-materials-wrapper" class="hidden md:block mb-2">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-[11px] font-semibold text-slate-400">よく使う建材（ワンタップ選択）</span>
+                  <button type="button" id="btn-toggle-freq-mats" class="md:hidden text-[10px] font-bold text-slate-500 hover:text-slate-700 px-1.5 py-0.5 rounded bg-slate-100 cursor-pointer">隠す</button>
+                </div>
                 <div id="frequent-materials-chips" class="flex flex-wrap gap-1.5"></div>
               </div>
+              <button type="button" id="btn-show-freq-mats" class="md:hidden hidden w-full mb-2 py-1 rounded-lg border border-dashed border-slate-300 text-[11px] font-semibold text-slate-500 hover:bg-slate-50 cursor-pointer">
+                ＋ よく使う建材（ワンタップ選択）を表示
+              </button>
 
               <!-- 建材マスタ選択グリッド -->
               <div id="material-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto p-1.5 rounded-xl bg-slate-50 border border-slate-200"></div>
