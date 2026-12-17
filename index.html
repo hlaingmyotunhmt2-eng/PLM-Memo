@@ -2418,6 +2418,14 @@
       barChart.querySelectorAll('.dash-mo-bar').forEach(btn => {
         btn.addEventListener('click', () => {
           appState.dashMonth = parseInt(btn.getAttribute('data-mo'), 10);
+          appState.dashPeriod = 'month';
+          document.querySelectorAll('.period-card').forEach(c => {
+            const isAct = c.getAttribute('data-period') === 'month';
+            c.classList.toggle('border-indigo-500', isAct);
+            c.classList.toggle('border-slate-200', !isAct);
+            const dot = c.querySelector('.period-active-dot');
+            if (dot) dot.classList.toggle('hidden', !isAct);
+          });
           renderDashboard();
         });
       });
@@ -2674,6 +2682,14 @@
       });
       document.getElementById('dash-month-select').addEventListener('change', (e) => {
         appState.dashMonth = parseInt(e.target.value, 10);
+        appState.dashPeriod = 'month';
+        document.querySelectorAll('.period-card').forEach(c => {
+          const isAct = c.getAttribute('data-period') === 'month';
+          c.classList.toggle('border-indigo-500', isAct);
+          c.classList.toggle('border-slate-200', !isAct);
+          const dot = c.querySelector('.period-active-dot');
+          if (dot) dot.classList.toggle('hidden', !isAct);
+        });
         renderDashboard();
       });
       document.getElementById('dash-include-unspecified').addEventListener('change', (e) => {
