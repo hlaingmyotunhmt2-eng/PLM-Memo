@@ -871,7 +871,7 @@
     // 1. 建材マスタ（全31種・個別略号コード完全対応）
     // =========================================================================
     const MATERIAL_MASTER = [
-      { code: 'P',    name: 'Pタイル（P）' },
+      { code: 'PP',   name: 'Pタイル（PP）' },
       { code: 'CF',   name: 'クッションフロアシート（CF）' },
       { code: 'EBI',  name: '塩化ビニルシート（EBI）' },
       { code: 'SF',   name: 'ソフト巾木（SF）' },
@@ -890,7 +890,7 @@
       { code: 'JU',   name: 'じゅらく・繊維壁（JU）' },
       { code: 'SU',   name: 'スレート（SU）' },
       { code: 'TI',   name: 'タイル・下地（TI）' },
-      { code: 'G',    name: '外壁・内壁塗材（G）' },
+      { code: 'GG',   name: '外壁・内壁塗材（GG）' },
       { code: 'GA',   name: '岩綿吸音板（GA）' },
       { code: 'SK',   name: '石こうボード（SK）' },
       { code: 'GASK', name: '岩綿吸音板石こうボード（GASK）' },
@@ -915,7 +915,15 @@
         map[baseName] = item.name;
       });
       map['Ｋ'] = 'ケイカル（K）';
-      map['Ｇ'] = '外壁・内壁塗材（G）';
+      map['Ｇ'] = '外壁・内壁塗材（GG）';
+      map['G'] = '外壁・内壁塗材（GG）';
+      map['ＧＧ'] = '外壁・内壁塗材（GG）';
+      map['外壁・内壁塗材（G）'] = '外壁・内壁塗材（GG）';
+      map['P'] = 'Pタイル（PP）';
+      map['Ｐ'] = 'Pタイル（PP）';
+      map['PP'] = 'Pタイル（PP）';
+      map['ＰＰ'] = 'Pタイル（PP）';
+      map['Pタイル（P）'] = 'Pタイル（PP）';
       map['Ｋ１'] = 'ケイカル第1種（K1）';
       map['Ｋ２'] = 'ケイカル第2種（K2）';
       return map;
@@ -923,7 +931,7 @@
 
     function normalizeMaterialName(raw) {
       if (!raw) return '';
-      const trimmed = String(raw).trim();
+      const trimmed = String(raw).trim().replace(/[Ａ-Ｚａ-ｚ０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
       if (!trimmed) return '';
       const upper = trimmed.toUpperCase();
       if (MATERIAL_CODE_MAP[upper]) return MATERIAL_CODE_MAP[upper];
@@ -1710,8 +1718,8 @@
       const defaults = [
         'ケイカル第1種（K1）',
         'スレート（SU）',
-        'Pタイル（P）',
-        '外壁・内壁塗材（G）',
+        'Pタイル（PP）',
+        '外壁・内壁塗材（GG）',
         '石こうボード（SK）',
         '窯業系サイディング（GSA）'
       ];
@@ -1762,7 +1770,8 @@
         const lowerChip = chipKw.toLowerCase();
         list = MATERIAL_MASTER.filter(m => m.name.toLowerCase().includes(lowerChip));
       } else if (rawSearch) {
-        const lower = rawSearch.toLowerCase();
+        const normalizedSearch = rawSearch.replace(/[Ａ-Ｚａ-ｚ０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+        const lower = normalizedSearch.toLowerCase();
         list = MATERIAL_MASTER.filter(
           m => m.name.toLowerCase().includes(lower) || m.code.toLowerCase().includes(lower)
         );
@@ -1818,7 +1827,7 @@
     function handleMaterialSearchInput(rawQuery) {
       appState.chipFilterKeyword = '';
       appState.materialSearch = rawQuery;
-      const trimmed = rawQuery.trim();
+      const trimmed = rawQuery.trim().replace(/[Ａ-Ｚａ-ｚ０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
       if (!trimmed) {
         appState.selectedMaterial = '';
         document.getElementById('selected-material-value').value = '';
@@ -1828,7 +1837,7 @@
       }
 
       const lower = trimmed.toLowerCase();
-      // 1. 略号（code）または名称の完全一致を最優先で自動選択
+      // 1. 略号（code）または名称の完全一致（大文字・小文字区別なし）を最優先で自動選択
       const exactMatch = MATERIAL_MASTER.find(
         m => m.code.toLowerCase() === lower || m.name.toLowerCase() === lower
       );
@@ -1840,7 +1849,17 @@
         return;
       }
 
-      // 2. 部分一致が1件だけ、または先頭候補を自動選択
+      // 2. 旧略号（p -> PP, g -> GG 等）の互換マッチ
+      const aliasName = MATERIAL_CODE_MAP[trimmed.toUpperCase()];
+      if (aliasName) {
+        appState.selectedMaterial = aliasName;
+        document.getElementById('selected-material-value').value = aliasName;
+        renderFrequentMaterials();
+        renderMaterialOptions();
+        return;
+      }
+
+      // 3. 部分一致が1件以上ある場合は先頭候補を自動選択
       const filtered = MATERIAL_MASTER.filter(
         m => m.name.toLowerCase().includes(lower) || m.code.toLowerCase().includes(lower)
       );
@@ -3054,7 +3073,7 @@
           { lims: 'A126024-A1-001', material: '石こうボード（SK）', analysisType: 'primary', exactTime: '09:30:12', category: 'am' },
           { lims: 'A126024-A1-002', material: 'ケイカル第1種（K1）', analysisType: 'primary', exactTime: '10:45:05', category: 'am' },
           { lims: 'A126024-A1-003', material: '窯業系サイディング（GSA）', analysisType: 'dc', exactTime: '14:20:33', category: 'pm' },
-          { lims: 'A126024-A1-004', material: 'Pタイル（P）', analysisType: 'primary', exactTime: '18:15:40', category: 'ot' }
+          { lims: 'A126024-A1-004', material: 'Pタイル（PP）', analysisType: 'primary', exactTime: '18:15:40', category: 'ot' }
         ];
         samples.forEach((s, idx) => {
           list.push({ id: `${dateISO}_demo_${Date.now()}_${idx}`, ...s, createdAt: Date.now() + idx });
