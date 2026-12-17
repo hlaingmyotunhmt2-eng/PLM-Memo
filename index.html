@@ -67,6 +67,14 @@
     .animate-modal {
       animation: fadeInScale 0.18s ease-out forwards;
     }
+    /* ミニウィンドウ・スマホ幅（767px以下）では確実に「よく使う建材」と「選択リスト」を非表示 */
+    @media (max-width: 767px) {
+      #frequent-materials-wrapper,
+      #btn-show-freq-mats,
+      #material-options-grid {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
