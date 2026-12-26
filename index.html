@@ -680,8 +680,9 @@
         </div>
         <div class="flex flex-col md:flex-row items-center gap-6 my-auto">
           <div class="relative w-36 h-36 sm:w-40 sm:h-40 shrink-0 flex items-center justify-center">
-            <div id="chart-material-donut" class="w-full h-full rounded-full transition-all duration-300" style="background: conic-gradient(#e2e8f0 0% 100%);"></div>
-            <div class="absolute w-24 h-24 sm:w-28 sm:h-28 bg-white rounded-full flex flex-col items-center justify-center shadow-inner">
+            <div id="chart-material-donut" class="w-full h-full rounded-full transition-all duration-300 cursor-pointer" style="background: conic-gradient(#e2e8f0 0% 100%);"></div>
+            <div id="donut-slice-tooltip" class="hidden absolute -top-9 left-1/2 -translate-x-1/2 z-20 pointer-events-none whitespace-nowrap bg-slate-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-lg"></div>
+            <div class="absolute w-24 h-24 sm:w-28 sm:h-28 bg-white rounded-full flex flex-col items-center justify-center shadow-inner pointer-events-none">
               <span data-i18n="total" class="text-[10px] font-semibold text-slate-400">合計</span>
               <span id="donut-total-count" class="text-xl font-extrabold text-slate-900">0件</span>
             </div>
@@ -3607,19 +3608,74 @@
 
       const donutEl = document.getElementById('chart-material-donut');
       const legendEl = document.getElementById('chart-material-legend');
+      const donutTooltipEl = document.getElementById('donut-slice-tooltip');
 
       if (donutTotal === 0 || sortedMats.length === 0) {
         donutEl.style.background = 'conic-gradient(#e2e8f0 0% 100%)';
+        donutEl.dataset.slices = '[]';
+        if (donutTooltipEl) donutTooltipEl.classList.add('hidden');
         legendEl.innerHTML = `<div class="text-slate-400">No data</div>`;
       } else {
         let accPct = 0;
-        const stops = topSlices.map(([, cnt], idx) => {
+        const sliceRanges = [];
+        const stops = topSlices.map(([name, cnt], idx) => {
           const pct = (cnt / donutTotal) * 100;
           const start = accPct;
           accPct += pct;
+          sliceRanges.push({ name, cnt, pct: Math.round(pct), start, end: accPct, color: palette[idx % palette.length] });
           return `${palette[idx % palette.length]} ${start.toFixed(2)}% ${accPct.toFixed(2)}%`;
         });
         donutEl.style.background = `conic-gradient(${stops.join(', ')})`;
+        donutEl._sliceRanges = sliceRanges;
+
+        // ドーナツグラフの色部分をクリック／ホバーしたときの座標判定
+        if (!donutEl._sliceEventsBound) {
+          const findSliceAtEvent = (e) => {
+            const ranges = donutEl._sliceRanges;
+            if (!ranges || ranges.length === 0) return null;
+            const rect = donutEl.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const dx = e.clientX - cx;
+            const dy = e.clientY - cy;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            const outerR = rect.width / 2;
+            const innerR = outerR * 0.68;
+            if (dist < innerR || dist > outerR) return null;
+            // 12時方向を 0% とした時計回りの角度 (%)
+            let deg = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+            if (deg < 0) deg += 360;
+            const pct = (deg / 360) * 100;
+            return ranges.find(s => pct >= s.start && pct <= s.end) || ranges[ranges.length - 1];
+          };
+
+          donutEl.addEventListener('mousemove', (e) => {
+            const slice = findSliceAtEvent(e);
+            const tt = document.getElementById('donut-slice-tooltip');
+            if (!slice || !tt) {
+              if (tt) tt.classList.add('hidden');
+              donutEl.style.cursor = 'default';
+              return;
+            }
+            donutEl.style.cursor = 'pointer';
+            tt.innerHTML = `<span class="inline-block w-2 h-2 rounded-xs mr-1.5 align-middle" style="background:${slice.color}"></span>${escapeHtml(slice.name)}: ${slice.cnt} (${slice.pct}%)`;
+            tt.classList.remove('hidden');
+          });
+
+          donutEl.addEventListener('mouseleave', () => {
+            const tt = document.getElementById('donut-slice-tooltip');
+            if (tt) tt.classList.add('hidden');
+          });
+
+          donutEl.addEventListener('click', (e) => {
+            const slice = findSliceAtEvent(e);
+            if (!slice) return;
+            if (donutEl._onSliceClick) donutEl._onSliceClick(slice.name);
+          });
+
+          donutEl._sliceEventsBound = true;
+        }
+        donutEl._onSliceClick = navigateToMaterialSearch;
 
         legendEl.innerHTML = topSlices.map(([name, cnt], idx) => {
           const pct = Math.round((cnt / donutTotal) * 100);
