@@ -823,7 +823,7 @@
             <div>
               <div class="flex items-center justify-between mb-1">
                 <label for="material-search-input" class="block text-xs font-bold text-slate-700">
-                  <span data-i18n="materialLabel">建材名・略号（30種マスタ）</span> <span class="text-rose-500">*</span>
+                  <span data-i18n="materialLabel">建材名・略号（29種マスタ）</span> <span class="text-rose-500">*</span>
                 </label>
                 <span data-i18n="materialHint" class="hidden sm:inline text-[11px] text-slate-400">略号(K, GSA等)や名称で検索</span>
               </div>
@@ -1331,7 +1331,7 @@
         batchCountLabel: '連続登録する検体数',
         batchHint: '末尾番号を自動で+1連番登録',
         batchSuffix: '検体分を連続打刻',
-        materialLabel: '建材名・略号（30種マスタ）',
+        materialLabel: '建材名・略号（29種マスタ）',
         materialHint: '略号(K, GSA等)や名称で検索',
         freqMaterials: 'よく使う建材（ワンタップ選択）',
         submitPrimary: '一次分析を今の時刻で自動打刻',
@@ -1451,7 +1451,7 @@
         batchCountLabel: 'Batch count',
         batchHint: 'Auto-increment last digits',
         batchSuffix: 'samples',
-        materialLabel: 'Material / Code (30 types)',
+        materialLabel: 'Material / Code (29 types)',
         materialHint: 'Search by code (K, GSA...) or name',
         freqMaterials: 'Frequent Materials',
         submitPrimary: 'Stamp Primary Now',
@@ -1571,7 +1571,7 @@
         batchCountLabel: 'ဆက်တိုက်ထည့်မည့်အရေအတွက်',
         batchHint: 'နောက်ဆုံးနံပါတ်ကို +1 အလိုအလျောက်တိုးမည်',
         batchSuffix: 'ခု',
-        materialLabel: 'ပစ္စည်းအမည် (၃၀ မျိုး)',
+        materialLabel: 'ပစ္စည်းအမည် (၂၉ မျိုး)',
         materialHint: 'အတိုကောက် သို့မဟုတ် အမည်ဖြင့်ရှာပါ',
         freqMaterials: 'အသုံးများသော ပစ္စည်းများ',
         submitPrimary: 'ပထမအဆင့် အချိန်မှတ်ရန်',
@@ -1701,7 +1701,7 @@
       { code: 'JU', name: 'じゅらく・繊維壁（JU）' },
       { code: 'ASU', name: 'アスファルト防水（ASU）' },
       { code: 'GAS', name: 'ガスケット・パッキン（GAS）' },
-      { code: 'FK', name: '吹付材（FK）' },
+      { code: 'FU', name: '吹付材（FU）' },
       { code: 'FV', name: '吹付バーミキュライト（FV）' },
       { code: 'FP', name: '吹付パーライト（FP）' },
       { code: 'GA', name: '岩綿吸音板（GA）' },
@@ -1710,10 +1710,9 @@
       { code: 'PC', name: 'パルプセメント板（PC）' },
       { code: 'LC', name: 'ALCパネル（LC）' },
       { code: 'MK', name: '木毛板（MK）' },
-      { code: 'PA', name: 'パテ材（PA）' },
       { code: 'AD', name: '接着剤（AD）' },
-      { code: 'SR', name: 'シーリング材（SR）' },
-      { code: 'TB', name: 'タイル（TB）' }
+      { code: 'SI', name: 'シーリング・パテ（SI）' },
+      { code: 'TI', name: 'タイル・下地（TI）' }
     ];
     const MATERIAL_NAMES = MATERIAL_MASTER.map(m => m.name);
     const MATERIAL_CODE_MAP = MATERIAL_MASTER.reduce((acc, m) => {
@@ -1729,15 +1728,24 @@
       'ケイカル第1種（K1）': 'ケイカル（K）',
       'ケイカル第2種（K2）': 'ケイカル（K）',
       'ケイカル第3種（K3）': 'ケイカル（K）',
-      'FM': '吹付材（FK）',
-      '吹付ロックウール（FK）': '吹付材（FK）',
-      '吹付石綿（FM）': '吹付材（FK）',
+      'G*': '外壁・内壁塗材（GG）',
+      'FM': '吹付材（FU）',
+      'FK': '吹付材（FU）',
+      '吹付材（FK）': '吹付材（FU）',
+      '吹付ロックウール（FK）': '吹付材（FU）',
+      '吹付石綿（FM）': '吹付材（FU）',
       'RW': '岩綿吸音板（GA）',
       '岩綿吸音板（RW）': '岩綿吸音板（GA）',
-      'SI': 'シーリング材（SR）',
-      'SLI': 'シーリング材（SR）',
-      'SILIN': 'シーリング材（SR）',
-      'SILI': 'シーリング材（SR）'
+      'SI': 'シーリング・パテ（SI）',
+      'SLI': 'シーリング・パテ（SI）',
+      'SILIN': 'シーリング・パテ（SI）',
+      'SILI': 'シーリング・パテ（SI）',
+      'SR': 'シーリング・パテ（SI）',
+      'PA': 'シーリング・パテ（SI）',
+      'シーリング材（SR）': 'シーリング・パテ（SI）',
+      'パテ材（PA）': 'シーリング・パテ（SI）',
+      'TB': 'タイル・下地（TI）',
+      'タイル（TB）': 'タイル・下地（TI）'
     };
 
     const TIME_SLOTS = [];
